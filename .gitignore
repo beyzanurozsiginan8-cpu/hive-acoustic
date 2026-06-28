@@ -1,0 +1,11 @@
+data/raw/
+data/manifest.csv
+beedata.zip
+*.wav
+*.flac
+*.mp3
+artifacts/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

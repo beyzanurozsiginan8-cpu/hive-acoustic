@@ -1,0 +1,50 @@
+# config.yaml — single source of truth for the pipeline.
+# Edit label_map after you inspect your downloaded data (see README step 2).
+
+paths:
+  raw_dir: data/raw          # where you unzip the downloaded dataset
+  manifest: data/manifest.csv
+  artifacts: artifacts        # metrics + plots land here
+
+audio:
+  sample_rate: 22050          # everything is resampled to this (matches prior work)
+  segment_seconds: 15.0       # clip length fed to the model
+  segment_overlap: 0.5        # 50% overlap between consecutive clips
+  mono: true
+
+features:
+  n_mels: 64                  # log-mel bands
+  n_mfcc: 13                  # MFCC coefficients
+  n_fft: 2048
+  hop_length: 512
+  use_deltas: true            # append delta + delta-delta to MFCC summary
+
+# How to turn a file path into a label. Two strategies:
+#   regex  -> read label from the filename/path via the patterns below
+#   csv    -> read labels from an existing metadata CSV (set label_csv)
+labeling:
+  strategy: regex
+  label_csv: null             # used only if strategy: csv  (cols: file,label,hive_id)
+  # Each pattern is matched (case-insensitive) against the full path.
+  # First match wins, so SPECIFIC patterns must come before GENERAL ones:
+  # "queenless" contains "queen", so it has to be tested first.
+  # ADAPT THESE after running inspect_data.py.
+  patterns:
+    queenless:
+      - "(?i)queenless"
+      - "(?i)no[_\\- ]?queen"
+      - "(?i)missing[_\\- ]?queen"
+    queenright:
+      - "(?i)queenright"
+      - "(?i)active"
+      - "(?i)queen(?!less)"      # generic 'queen', but not 'queenless'
+  # How to extract a hive/group id from the path (regex with one capture group).
+  # The group id is what we split on, so train/test never share a hive.
+  # Fallback if no match: the file's parent folder name.
+  hive_id_pattern: "(?i)(hive\\d+|[a-z]{2}\\d{3})"
+
+baseline:
+  model: random_forest        # random_forest | logreg | svm
+  cv: leave_one_hive_out      # leave_one_hive_out | grouped_kfold
+  n_splits: 5                 # used only for grouped_kfold
+  random_state: 42
